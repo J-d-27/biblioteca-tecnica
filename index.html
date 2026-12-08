@@ -446,4 +446,162 @@ btuh.toFixed(0)+" BTU/h<br><br>"+
 }
 </script>
   
+<section>
+<h2>❄️ Cálculo de congelación de productos</h2>
+<p>Estimación de la energía térmica y potencia frigorífica necesaria.</p>
+
+<h3>1. Selección del producto</h3>
+<label>Producto</label>
+<select id="cgProducto" onchange="cargarProductoCG()">
+<option value="manual">Introducción manual</option>
+<option value="vacuno">Carne de vacuno</option>
+<option value="cerdo">Carne de cerdo</option>
+<option value="pollo">Pollo</option>
+<option value="merluza">Merluza</option>
+<option value="atun">Atún</option>
+<option value="salmon">Salmón</option>
+<option value="guisantes">Guisantes</option>
+<option value="zanahoria">Zanahoria</option>
+<option value="patata">Patata</option>
+<option value="fresa">Fresas</option>
+<option value="manzana">Manzana</option>
+</select>
+
+<h3>2. Datos del producto</h3>
+
+<label>Masa del producto (kg)</label>
+<input type="number" id="cgMasa" value="100" min="0.01" step="0.1">
+
+<label>Temperatura inicial (°C)</label>
+<input type="number" id="cgInicial" value="10" step="0.1">
+
+<label>Punto de congelación (°C)</label>
+<input type="number" id="cgPunto" value="-1.5" step="0.1">
+
+<label>Temperatura final (°C)</label>
+<input type="number" id="cgFinal" value="-18" step="0.1">
+
+<h3>3. Propiedades térmicas</h3>
+
+<label>Calor específico antes de congelar (kJ/kg·K)</label>
+<input type="number" id="cgCp1" value="3.5" step="0.01">
+
+<label>Calor latente de congelación (kJ/kg)</label>
+<input type="number" id="cgLatente" value="240" step="0.1">
+
+<label>Calor específico después de congelar (kJ/kg·K)</label>
+<input type="number" id="cgCp2" value="1.8" step="0.01">
+
+<h3>4. Tiempo disponible</h3>
+
+<label>Tiempo de congelación (horas)</label>
+<input type="number" id="cgHoras" value="8" min="0.01" step="0.1">
+
+<button onclick="calcularCongelacionCG()">
+CALCULAR CONGELACIÓN
+</button>
+
+<div id="cgResultado" class="resultado">
+Aquí aparecerán los resultados.
+</div>
+</section>
+
+<script>
+const productosCG={
+vacuno:[3.3,-1.7,230,1.7],
+cerdo:[3.4,-2,230,1.8],
+pollo:[3.5,-2,240,1.8],
+merluza:[3.7,-1,250,1.9],
+atun:[3.5,-1.5,240,1.8],
+salmon:[3.6,-1.5,240,1.9],
+guisantes:[3.8,-0.8,270,1.9],
+zanahoria:[3.8,-1.2,260,1.9],
+patata:[3.6,-0.8,250,1.9],
+fresa:[3.9,-1,280,1.9],
+manzana:[3.7,-1.5,260,1.9]
+};
+
+function cargarProductoCG(){
+const p=productosCG[
+document.getElementById("cgProducto").value
+];
+if(!p)return;
+document.getElementById("cgCp1").value=p[0];
+document.getElementById("cgPunto").value=p[1];
+document.getElementById("cgLatente").value=p[2];
+document.getElementById("cgCp2").value=p[3];
+}
+
+function calcularCongelacionCG(){
+const ids=[
+"cgMasa","cgInicial","cgPunto","cgFinal",
+"cgCp1","cgLatente","cgCp2","cgHoras"
+];
+const v={};
+
+for(const id of ids){
+const el=document.getElementById(id);
+if(el.value===""){
+alert("Completa todos los campos.");
+return;
+}
+v[id]=Number(el.value);
+if(!Number.isFinite(v[id])){
+alert("Introduce valores numéricos válidos.");
+return;
+}
+}
+
+if(v.cgMasa<=0 || v.cgHoras<=0 ||
+v.cgCp1<=0 || v.cgCp2<=0 || v.cgLatente<=0){
+alert("Masa, tiempo y propiedades térmicas deben ser mayores que cero.");
+return;
+}
+
+if(v.cgInicial<=v.cgPunto ||
+v.cgPunto<=v.cgFinal){
+alert("Comprueba las temperaturas: inicial > congelación > final.");
+return;
+}
+
+// Etapa 1: enfriamiento antes de congelar
+const q1=v.cgMasa*v.cgCp1*
+(v.cgInicial-v.cgPunto);
+
+// Etapa 2: calor latente
+const q2=v.cgMasa*v.cgLatente;
+
+// Etapa 3: enfriamiento del producto congelado
+const q3=v.cgMasa*v.cgCp2*
+(v.cgPunto-v.cgFinal);
+
+// Energía total en kJ
+const total=q1+q2+q3;
+
+// Conversión de energía a kWh térmicos
+const energiaKWh=total/3600;
+
+// Potencia media necesaria
+const potenciaW=total*1000/(v.cgHoras*3600);
+const potenciaKW=potenciaW/1000;
+const kcalh=potenciaW*0.859845;
+const btuh=potenciaW*3.412142;
+
+document.getElementById("cgResultado").innerHTML=
+"<h3>RESULTADOS DEL CÁLCULO</h3>"+
+"Etapa 1 - Calor sensible: "+q1.toFixed(2)+" kJ<br>"+
+"Etapa 2 - Calor latente: "+q2.toFixed(2)+" kJ<br>"+
+"Etapa 3 - Calor sensible final: "+q3.toFixed(2)+" kJ<br><br>"+
+"<strong>Energía total extraída:</strong><br>"+
+total.toFixed(2)+" kJ<br>"+
+energiaKWh.toFixed(3)+" kWh térmicos<br><br>"+
+"<strong>POTENCIA FRIGORÍFICA MEDIA</strong><br>"+
+potenciaW.toFixed(0)+" W<br>"+
+potenciaKW.toFixed(3)+" kW<br>"+
+kcalh.toFixed(0)+" kcal/h<br>"+
+btuh.toFixed(0)+" BTU/h<br><br>"+
+"<small>Resultado correspondiente únicamente a la carga del producto. No incluye transmisión, infiltración, ventiladores, desescarche ni otras cargas de la cámara. No representa por sí solo la potencia nominal que debe seleccionarse para el equipo.</small>";
+}
+</script>
+
 </html>
