@@ -605,3 +605,69 @@ btuh.toFixed(0)+" BTU/h<br><br>"+
 </script>
 
 </html>
+<section id="conversor-potencia">
+<h2>Conversor de potencia</h2>
+<p>Introduce un valor y selecciona la unidad de origen.</p>
+
+<label>Valor:</label>
+<input type="number" id="valorPotencia" value="1" min="0" step="any">
+
+<label>Unidad de origen:</label>
+<select id="unidadPotencia">
+<option value="W">W</option>
+<option value="kW">kW</option>
+<option value="HP">HP</option>
+<option value="CV">CV</option>
+<option value="kcalh">kcal/h</option>
+<option value="btuh">BTU/h</option>
+</select>
+
+<button type="button" onclick="convertirPotencia()">Convertir</button>
+
+<div id="resultadoPotencia" aria-live="polite">
+Introduce un valor para realizar la conversión.
+</div>
+
+<p><strong>Nota:</strong> HP y CV son unidades de potencia mecánica. Su equivalencia numérica con kcal/h o BTU/h no determina la capacidad frigorífica real de un compresor.</p>
+</section>
+
+<script>
+function convertirPotencia() {
+  const valor = Number(document.getElementById("valorPotencia").value);
+  const unidad = document.getElementById("unidadPotencia").value;
+  const resultado = document.getElementById("resultadoPotencia");
+
+  if (!Number.isFinite(valor) || valor < 0) {
+    resultado.textContent = "Introduce un valor válido.";
+    return;
+  }
+
+  const factores = {
+    W: 1,
+    kW: 1000,
+    HP: 745.699872,
+    CV: 735.49875,
+    kcalh: 1.163,
+    btuh: 0.293071
+  };
+
+  const watts = valor * factores[unidad];
+
+  const equivalencias = [
+    ["W", watts],
+    ["kW", watts / 1000],
+    ["HP", watts / 745.699872],
+    ["CV", watts / 735.49875],
+    ["kcal/h", watts / 1.163],
+    ["BTU/h", watts / 0.293071]
+  ];
+
+  resultado.innerHTML = "<h3>Equivalencias</h3>" +
+    equivalencias.map(item =>
+      "<p><strong>" + item[0] + ":</strong> " +
+      item[1].toLocaleString("es-ES", {
+        maximumFractionDigits: 3
+      }) + "</p>"
+    ).join("");
+}
+</script>
