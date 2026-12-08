@@ -223,4 +223,62 @@ function convertirBTU(){
 </script>
 
 </body>
+  
+<section>
+<h2>🌡️ Cálculo de carga térmica</h2>
+<p>Estimación inicial para climatización</p>
+
+<label>Superficie del recinto (m²)</label>
+<input type="number" id="ctArea" placeholder="Ej. 25">
+
+<label>Altura del recinto (m)</label>
+<input type="number" id="ctAltura" value="2.5">
+
+<label>Aislamiento térmico</label>
+<select id="ctAislamiento">
+<option value="70">Bueno</option>
+<option value="100" selected>Medio</option>
+<option value="130">Bajo</option>
+</select>
+
+<label>Número de personas</label>
+<input type="number" id="ctPersonas" value="2">
+
+<button onclick="calcularCargaTermica()">Calcular carga</button>
+
+<div id="ctResultado" class="resultado">
+Aquí aparecerán los resultados
+</div>
+</section>
+
+<script>
+function calcularCargaTermica(){
+ const area=Number(document.getElementById("ctArea").value);
+ const altura=Number(document.getElementById("ctAltura").value);
+ const factor=Number(document.getElementById("ctAislamiento").value);
+ const personas=Number(document.getElementById("ctPersonas").value);
+
+ if(area<=0 || altura<=0 || personas<0 ||
+ !Number.isFinite(area) || !Number.isFinite(altura)){
+  alert("Introduce valores válidos");
+  return;
+ }
+
+ const volumen=area*altura;
+ const refrigeracion=(area*factor)+(personas*100);
+ const calefaccion=area*factor*0.85;
+
+ const btu=refrigeracion*3.412;
+ 
+ document.getElementById("ctResultado").innerHTML=
+ "<strong>RESULTADOS ORIENTATIVOS</strong><br><br>"+
+ "Superficie: "+area.toFixed(2)+" m²<br>"+
+ "Volumen: "+volumen.toFixed(2)+" m³<br><br>"+
+ "Refrigeración: "+(refrigeracion/1000).toFixed(2)+" kW<br>"+
+ "Equivalencia: "+Math.round(btu)+" BTU/h<br><br>"+
+ "Calefacción: "+(calefaccion/1000).toFixed(2)+" kW<br><br>"+
+ "<small>Estimación preliminar. No sustituye un cálculo térmico reglamentario.</small>";
+}
+</script>
+  
 </html>
