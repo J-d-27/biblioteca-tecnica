@@ -221,7 +221,6 @@ function convertirBTU(){
 }
 </script>
 
-</body>
   
 <section>
 <h2>🌡️ Cálculo de carga térmica</h2>
@@ -277,6 +276,172 @@ function calcularCargaTermica(){
  "Equivalencia: "+Math.round(btu)+" BTU/h<br><br>"+
  "Calefacción: "+(calefaccion/1000).toFixed(2)+" kW<br><br>"+
  "<small>Estimación preliminar. No sustituye un cálculo térmico reglamentario.</small>";
+}
+</script>
+ 
+<section>
+<h2>❄️ Cálculo de cargas térmicas de cámaras frigoríficas</h2>
+<p>Estimación de la potencia frigorífica necesaria.</p>
+
+<h3>1. Datos de la cámara</h3>
+
+<label>Longitud (m)</label>
+<input type="number" id="cfL" value="5" step="0.1">
+
+<label>Anchura (m)</label>
+<input type="number" id="cfW" value="4" step="0.1">
+
+<label>Altura (m)</label>
+<input type="number" id="cfH" value="2.5" step="0.1">
+
+<label>Temperatura interior (°C)</label>
+<input type="number" id="cfTi" value="-18">
+
+<label>Temperatura exterior (°C)</label>
+<input type="number" id="cfTe" value="30">
+
+<h3>2. Transmisión térmica</h3>
+<p>Introduce la superficie total y el coeficiente U de cada cerramiento.</p>
+
+<label>Superficie de paredes (m²)</label>
+<input type="number" id="cfAp" value="45">
+
+<label>Coeficiente U paredes (W/m²K)</label>
+<input type="number" id="cfUp" value="0.25" step="0.01">
+
+<label>Superficie techo (m²)</label>
+<input type="number" id="cfAt" value="20">
+
+<label>Coeficiente U techo (W/m²K)</label>
+<input type="number" id="cfUt" value="0.20" step="0.01">
+
+<label>Superficie suelo (m²)</label>
+<input type="number" id="cfAs" value="20">
+
+<label>Coeficiente U suelo (W/m²K)</label>
+<input type="number" id="cfUs" value="0.25" step="0.01">
+
+<h3>3. Renovación e infiltración</h3>
+
+<label>Renovaciones de aire por hora</label>
+<input type="number" id="cfRen" value="0.5" step="0.1">
+
+<label>Diferencia de entalpía del aire (kJ/kg)</label>
+<input type="number" id="cfEnt" value="40">
+
+<h3>4. Carga del producto</h3>
+
+<label>Producto introducido (kg/día)</label>
+<input type="number" id="cfKg" value="500">
+
+<label>Calor específico del producto (kJ/kg·K)</label>
+<input type="number" id="cfCp" value="3.5" step="0.1">
+
+<label>Temperatura inicial del producto (°C)</label>
+<input type="number" id="cfTp1" value="5">
+
+<label>Temperatura final del producto (°C)</label>
+<input type="number" id="cfTp2" value="-18">
+
+<label>Horas disponibles para enfriar el producto</label>
+<input type="number" id="cfHoras" value="20">
+
+<h3>5. Cargas internas</h3>
+
+<label>Iluminación (W)</label>
+<input type="number" id="cfLuz" value="200">
+
+<label>Motores dentro de la cámara (W)</label>
+<input type="number" id="cfMotor" value="500">
+
+<label>Personas dentro de la cámara</label>
+<input type="number" id="cfPers" value="1">
+
+<label>Potencia térmica por persona (W)</label>
+<input type="number" id="cfWp" value="300">
+
+<label>Horas de funcionamiento de las cargas internas al día</label>
+<input type="number" id="cfIntH" value="8">
+
+<h3>6. Factor de seguridad</h3>
+<label>Margen adicional (%)</label>
+<input type="number" id="cfMargen" value="10">
+
+<button onclick="calcularCamara()">CALCULAR CARGA FRIGORÍFICA</button>
+
+<div id="cfResultado" class="resultado">
+Aquí aparecerán los resultados.
+</div>
+</section>
+
+<script>
+function calcularCamara(){
+const ids=[
+"cfL","cfW","cfH","cfTi","cfTe",
+"cfAp","cfUp","cfAt","cfUt","cfAs","cfUs",
+"cfRen","cfEnt","cfKg","cfCp","cfTp1","cfTp2",
+"cfHoras","cfLuz","cfMotor","cfPers","cfWp",
+"cfIntH","cfMargen"
+];
+const v={};
+for(const id of ids){
+v[id]=Number(document.getElementById(id).value);
+if(document.getElementById(id).value==="" || !Number.isFinite(v[id])){
+alert("Revisa los valores introducidos.");
+return;
+}
+}
+const positivos=["cfL","cfW","cfH","cfAp","cfUp","cfAt","cfUt","cfAs","cfUs","cfEnt","cfCp","cfHoras","cfIntH"];
+for(const id of positivos){
+if(v[id]<=0){
+alert("Las dimensiones, coeficientes y tiempos deben ser mayores que cero.");
+return;
+}
+}
+if(v.cfRen<0 || v.cfKg<0 || v.cfLuz<0 || v.cfMotor<0 || v.cfPers<0 || v.cfWp<0 || v.cfMargen<0){
+alert("Las cargas y el margen no pueden ser negativos.");
+return;
+}
+if(v.cfTp1<v.cfTp2){
+alert("La temperatura inicial del producto debe ser igual o superior a la final.");
+return;
+}
+const volumen=v.cfL*v.cfW*v.cfH;
+const dt=Math.abs(v.cfTe-v.cfTi);
+
+const qPared=v.cfAp*v.cfUp*dt/1000;
+const qTecho=v.cfAt*v.cfUt*dt/1000;
+const qSuelo=v.cfAs*v.cfUs*dt/1000;
+const qTrans=qPared+qTecho+qSuelo;
+
+const qInfil=volumen*v.cfRen*1.2*v.cfEnt/3600;
+
+const qProducto=v.cfKg*v.cfCp*(v.cfTp1-v.cfTp2)/(v.cfHoras*3600);
+
+const horas=v.cfIntH;
+const qInterna=(v.cfLuz+v.cfMotor+v.cfPers*v.cfWp)*horas/(24*1000);
+
+const qTotal=qTrans+qInfil+qProducto+qInterna;
+const qMargen=qTotal*v.cfMargen/100;
+const qFinal=qTotal+qMargen;
+
+const kcal=qFinal*860;
+const btuh=qFinal*3412.142;
+
+document.getElementById("cfResultado").innerHTML=
+"<strong>RESULTADOS DEL CÁLCULO</strong><br><br>"+
+"Volumen cámara: "+volumen.toFixed(2)+" m³<br>"+
+"Transmisión: "+qTrans.toFixed(3)+" kW<br>"+
+"Infiltración: "+qInfil.toFixed(3)+" kW<br>"+
+"Producto: "+qProducto.toFixed(3)+" kW<br>"+
+"Cargas internas: "+qInterna.toFixed(3)+" kW<br>"+
+"Carga total: "+qTotal.toFixed(3)+" kW<br>"+
+"Margen adicional: "+qMargen.toFixed(3)+" kW<br><br>"+
+"<strong>POTENCIA FRIGORÍFICA ESTIMADA</strong><br>"+
+qFinal.toFixed(3)+" kW<br>"+
+kcal.toFixed(0)+" kcal/h<br>"+
+btuh.toFixed(0)+" BTU/h<br><br>"+
+"<small>Estimación preliminar. El cálculo del producto considera únicamente calor sensible. No incluye calor latente de congelación, respiración, desescarche ni otros factores específicos. La infiltración utiliza un modelo simplificado de renovaciones constantes. Verificar todas las cargas antes de seleccionar el equipo.</small>";
 }
 </script>
   
