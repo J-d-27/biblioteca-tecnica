@@ -604,6 +604,99 @@ btuh.toFixed(0)+" BTU/h<br><br>"+
 }
 </script>
 
+<section id="clasificacion-compresores">
+<h2>Clasificación frigorífica de compresores por HP</h2>
+
+<p>Consulta orientativa de la clasificación comercial. La capacidad real debe obtenerse de la ficha técnica del fabricante.</p>
+
+<label>HP comercial frigorífico:</label>
+<select id="hpComercial">
+<option value="0.25">1/4 HP</option>
+<option value="0.333">1/3 HP</option>
+<option value="0.5" selected>1/2 HP</option>
+<option value="0.75">3/4 HP</option>
+<option value="1">1 HP</option>
+<option value="1.5">1,5 HP</option>
+<option value="2">2 HP</option>
+<option value="3">3 HP</option>
+<option value="4">4 HP</option>
+<option value="5">5 HP</option>
+</select>
+
+<label>Marca:</label>
+<input id="marcaComp" type="text" placeholder="Ej. Danfoss, Copeland, Tecumseh">
+
+<label>Modelo:</label>
+<input id="modeloComp" type="text" placeholder="Referencia del compresor">
+
+<label>Refrigerante:</label>
+<input id="refrigeranteComp" type="text" placeholder="Ej. R134a, R404A, R290">
+
+<label>Capacidad frigorífica real (W):</label>
+<input id="capacidadComp" type="number" min="0" step="any" placeholder="Dato de catálogo">
+
+<label>Potencia eléctrica absorbida (W):</label>
+<input id="potenciaElectricaComp" type="number" min="0" step="any" placeholder="Dato de catálogo">
+
+<label>Potencia mecánica (W), si está disponible:</label>
+<input id="potenciaMecanicaComp" type="number" min="0" step="any" placeholder="Dato de catálogo">
+
+<button type="button" onclick="calcularFichaCompresor()">Calcular equivalencias</button>
+
+<div id="resultadoCompresor" aria-live="polite">
+Introduce los datos disponibles.
+</div>
+
+<p><strong>Importante:</strong> el HP comercial frigorífico es una clasificación orientativa. No equivale necesariamente a HP mecánico. La capacidad frigorífica depende de las condiciones de ensayo, refrigerante y temperaturas de trabajo.</p>
+</section>
+
+<script>
+function calcularFichaCompresor() {
+  const hp = Number(document.getElementById("hpComercial").value);
+  const capacidad = Number(document.getElementById("capacidadComp").value);
+  const electrica = Number(document.getElementById("potenciaElectricaComp").value);
+  const mecanica = Number(document.getElementById("potenciaMecanicaComp").value);
+
+  const marca = document.getElementById("marcaComp").value;
+  const modelo = document.getElementById("modeloComp").value;
+  const refrigerante = document.getElementById("refrigeranteComp").value;
+
+  const formato = n => n.toLocaleString("es-ES", {
+    maximumFractionDigits: 2
+  });
+
+  let html = "<h3>Ficha del compresor</h3>";
+  html += "<p><strong>Clasificación comercial:</strong> " + hp + " HP frigorífico</p>";
+
+  if (marca) html += "<p><strong>Marca:</strong> " + marca + "</p>";
+  if (modelo) html += "<p><strong>Modelo:</strong> " + modelo + "</p>";
+  if (refrigerante) html += "<p><strong>Refrigerante:</strong> " + refrigerante + "</p>";
+
+  if (document.getElementById("capacidadComp").value !== "" && capacidad > 0) {
+    html += "<hr><h4>Capacidad frigorífica real</h4>";
+    html += "<p>" + formato(capacidad) + " W</p>";
+    html += "<p>" + formato(capacidad / 1000) + " kW</p>";
+    html += "<p>" + formato(capacidad / 1.163) + " kcal/h</p>";
+    html += "<p>" + formato(capacidad / 0.293071) + " BTU/h</p>";
+  }
+
+  if (document.getElementById("potenciaElectricaComp").value !== "" && electrica > 0) {
+    html += "<hr><h4>Potencia eléctrica absorbida</h4>";
+    html += "<p>" + formato(electrica) + " W</p>";
+    html += "<p>" + formato(electrica / 1000) + " kW</p>";
+  }
+
+  if (document.getElementById("potenciaMecanicaComp").value !== "" && mecanica > 0) {
+    html += "<hr><h4>Potencia mecánica</h4>";
+    html += "<p>" + formato(mecanica) + " W</p>";
+    html += "<p>" + formato(mecanica / 745.699872) + " HP mecánicos</p>";
+    html += "<p>" + formato(mecanica / 735.49875) + " CV</p>";
+  }
+
+  document.getElementById("resultadoCompresor").innerHTML = html;
+}
+</script>
+
 </html>
 <section id="conversor-potencia">
 <h2>Conversor de potencia</h2>
